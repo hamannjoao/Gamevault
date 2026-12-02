@@ -32,7 +32,7 @@
 </head>
 <body class="min-h-screen pb-24">
 
-  <!-- ===== TELA DE LOGIN / CADASTRO ===== -->
+  <!-- ===== TELA DE LOGIN / CADASTRO (ÚNICA) ===== -->
   <div id="authScreen" class="fixed inset-0 z-[100] bg-[#0b0f19] flex items-center justify-center p-4">
     <div class="w-full max-w-md">
       <div class="text-center mb-6">
@@ -63,7 +63,7 @@
           <div class="flex items-center justify-between gap-2">
             <label class="flex items-center gap-2 cursor-pointer select-none">
               <input type="checkbox" id="rememberMe" class="w-4 h-4 rounded accent-indigo-600" />
-              <span class="text-xs text-slate-400">Lembrar senha</span>
+              <span class="text-xs text-slate-400">Manter-me conectado</span>
             </label>
             <button type="button" id="btnForgotPassword" class="text-xs text-cyan-400 hover:underline cursor-pointer">Esqueci minha senha</button>
           </div>
@@ -106,51 +106,9 @@
     </div>
   </div>
 
-  <!-- Tela de Autenticação -->
-  <div id="authScreen" class="hidden fixed inset-0 z-[80] bg-[#0b0f19] flex items-center justify-center p-4">
-    <div class="w-full max-w-md">
-      <div class="glass rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
-        <div class="px-6 pt-8 pb-6 text-center">
-          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mx-auto shadow-lg mb-4">
-            <i class="fa-solid fa-gamepad text-white text-2xl"></i>
-          </div>
-          <h2 class="text-2xl font-extrabold text-white">GameVault <span class="text-sm font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full ml-1">2.1 · Online</span></h2>
-          <p class="text-sm text-slate-400 mt-1">Entre para acessar sua coleção gamer</p>
-        </div>
-
-        <!-- Abas Entrar / Criar Conta -->
-        <div class="px-6">
-          <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
-            <button type="button" id="authTabLogin" class="auth-tab py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white">Entrar</button>
-            <button type="button" id="authTabSignup" class="auth-tab py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white">Criar Conta</button>
-          </div>
-        </div>
-
-        <form id="authForm" class="p-6 space-y-4">
-          <div id="authNameField" class="hidden">
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Seu Nome</label>
-            <input type="text" id="authName" placeholder="Ex: João" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">E-mail</label>
-            <input type="email" id="authEmail" required placeholder="voce@email.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Senha</label>
-            <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-          </div>
-          <p id="authError" class="hidden text-xs font-medium text-rose-400 bg-rose-600/10 border border-rose-600/30 rounded-lg px-3 py-2"></p>
-          <button type="submit" id="authSubmit" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-            <i class="fa-solid fa-right-to-bracket"></i> Entrar
-          </button>
-          <p class="text-[11px] text-slate-500 text-center">Sua conta é criada no Supabase e seus dados ficam protegidos e separados por usuário.</p>
-        </form>
-      </div>
-    </div>
-  </div>
-
   <!-- Conteúdo do App -->
   <div id="appContent" class="hidden">
+
     <!-- Navbar -->
     <header class="sticky top-0 z-40 glass border-b border-slate-800">
       <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -491,13 +449,12 @@
       const SUPABASE_URL = 'https://eeznpmtnwhgcmgyfioeq.supabase.co';
       const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlem5wbXRud2hnY21neWZpb2VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjIwNjEsImV4cCI6MjExMTc5ODA2MX0.TZzlJvME-HQA5CUatlIb5HQQSFL-21UJsAwYyzTPrKc';
       const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true
-  }
-});
-
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
 
       // ===== Estado =====
       let items = [];
@@ -507,7 +464,6 @@
       let editingId = null;
       let pendingDeleteId = null;
       let currentUser = null;
-      let currentAuthMode = 'login';
 
       // ===== Helpers =====
       const $ = (id) => document.getElementById(id);
@@ -531,12 +487,6 @@
         t._timer = setTimeout(() => t.classList.add('hidden'), duration);
       }
 
-      function showAuthError(msg) {
-        const el = $('authError');
-        el.textContent = msg;
-        el.classList.remove('hidden');
-      }
-
       function updateSyncStatus(online, msg) {
         const el = $('syncStatusText');
         if (online) {
@@ -552,20 +502,173 @@
         document.body.style.overflow = show ? 'hidden' : '';
       }
 
-      function setAuthMode(mode) {
-        currentAuthMode = mode;
-        const isLogin = mode === 'login';
+      // ===== Auth Forms =====
+      function showAuthForm(which) {
+        // which = 'login' | 'signup' | 'forgot'
+        $('loginForm').classList.toggle('hidden', which !== 'login');
+        $('signupForm').classList.toggle('hidden', which !== 'signup');
+        $('forgotForm').classList.toggle('hidden', which !== 'forgot');
+
+        const isLogin = which === 'login';
+        const isSignup = which === 'signup';
         $('authTabLogin').classList.toggle('bg-indigo-600', isLogin);
         $('authTabLogin').classList.toggle('text-white', isLogin);
         $('authTabLogin').classList.toggle('bg-transparent', !isLogin);
         $('authTabLogin').classList.toggle('text-slate-400', !isLogin);
-        $('authTabSignup').classList.toggle('bg-indigo-600', !isLogin);
-        $('authTabSignup').classList.toggle('text-white', !isLogin);
-        $('authTabSignup').classList.toggle('bg-transparent', isLogin);
-        $('authTabSignup').classList.toggle('text-slate-400', isLogin);
-        $('authNameField').classList.toggle('hidden', isLogin);
-        $('authSubmit').innerHTML = isLogin ? '<i class="fa-solid fa-right-to-bracket"></i> Entrar' : '<i class="fa-solid fa-user-plus"></i> Criar Conta';
+        $('authTabSignup').classList.toggle('bg-indigo-600', isSignup);
+        $('authTabSignup').classList.toggle('text-white', isSignup);
+        $('authTabSignup').classList.toggle('bg-transparent', !isSignup);
+        $('authTabSignup').classList.toggle('text-slate-400', !isSignup);
         $('authError').classList.add('hidden');
+        $('signupError').classList.add('hidden');
+        $('forgotMessage').classList.add('hidden');
+      }
+
+      async function handleLogin(e) {
+        e.preventDefault();
+        const email = $('loginEmail').value.trim();
+        const password = $('loginPassword').value;
+        $('authError').classList.add('hidden');
+
+        if (!email || !password) {
+          $('authError').textContent = 'Informe e-mail e senha.';
+          $('authError').classList.remove('hidden');
+          return;
+        }
+
+        $('btnLogin').disabled = true;
+        $('btnLogin').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Entrando...';
+
+        const response = await supabase.auth.signInWithPassword({ email, password });
+
+        $('btnLogin').disabled = false;
+        $('btnLogin').innerHTML = '<i class="fa-solid fa-right-to-bracket mr-1"></i> Entrar';
+
+        if (response.error) {
+          $('authError').textContent = response.error.message.includes('Invalid login credentials')
+            ? 'E-mail ou senha incorretos.'
+            : 'Não foi possível entrar. Verifique os dados.';
+          $('authError').classList.remove('hidden');
+          return;
+        }
+
+        if (response.data?.session && response.data?.user) {
+          currentUser = response.data.user;
+          $('userEmail').textContent = currentUser.email;
+          $('loginPassword').value = '';
+          $('rememberMe').checked = true; // sessão persistente ativa
+          setAuthScreenVisible(false);
+          await loadFromSupabase();
+          switchTab('collection');
+          showToast('Bem-vindo de volta, ' + (currentUser.user_metadata?.name || email.split('@')[0]) + '!');
+        }
+      }
+
+      async function handleSignup(e) {
+        e.preventDefault();
+        const name = $('signupName').value.trim();
+        const email = $('signupEmail').value.trim();
+        const password = $('signupPassword').value;
+        $('signupError').classList.add('hidden');
+
+        if (!email || !password) {
+          $('signupError').textContent = 'Informe e-mail e senha.';
+          $('signupError').classList.remove('hidden');
+          return;
+        }
+        if (password.length < 6) {
+          $('signupError').textContent = 'A senha deve ter pelo menos 6 caracteres.';
+          $('signupError').classList.remove('hidden');
+          return;
+        }
+
+        $('btnSignup').disabled = true;
+        $('btnSignup').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Criando conta...';
+
+        const response = await supabase.auth.signUp({
+          email, password,
+          options: { data: { name: name || email.split('@')[0] } }
+        });
+
+        $('btnSignup').disabled = false;
+        $('btnSignup').innerHTML = '<i class="fa-solid fa-user-plus mr-1"></i> Criar conta';
+
+        if (response.error) {
+          const msg = response.error.message;
+          $('signupError').textContent = (msg.includes('registered') || msg.includes('already'))
+            ? 'Este e-mail já está cadastrado. Clique em "Entrar".'
+            : 'Não foi possível criar a conta.';
+          $('signupError').classList.remove('hidden');
+          // reset visual
+          $('signupError').style.color = '';
+          $('signupError').style.background = '';
+          $('signupError').style.borderColor = '';
+          return;
+        }
+
+        if (response.data?.session && response.data?.user) {
+          currentUser = response.data.user;
+          $('userEmail').textContent = currentUser.email;
+          setAuthScreenVisible(false);
+          await loadFromSupabase();
+          switchTab('collection');
+          showToast('Conta criada! Bem-vindo, ' + (name || email.split('@')[0]) + '!');
+        } else if (response.data?.user) {
+          // conta criada mas precisa confirmar email
+          $('signupError').textContent = '✅ Conta criada! Confirme o e-mail na sua caixa de entrada (ou desative a confirmação no Supabase em Authentication → Providers → Email).';
+          $('signupError').style.color = '#34d399';
+          $('signupError').style.background = 'rgba(16,185,129,0.1)';
+          $('signupError').style.borderColor = 'rgba(16,185,129,0.3)';
+          $('signupError').classList.remove('hidden');
+          // volta pro login para o usuário entrar depois de confirmar
+          showAuthForm('login');
+        }
+      }
+
+      async function handleForgot(e) {
+        e.preventDefault();
+        const email = $('forgotEmail').value.trim();
+        $('forgotMessage').classList.add('hidden');
+
+        if (!email) {
+          $('forgotMessage').textContent = 'Informe o e-mail.';
+          $('forgotMessage').className = 'text-xs rounded-lg px-3 py-2 text-rose-400 bg-rose-600/10 border border-rose-600/30';
+          $('forgotMessage').classList.remove('hidden');
+          return;
+        }
+
+        $('btnForgot').disabled = true;
+        const { error } = await supabase.auth.resetPasswordForEmail(email);
+        $('btnForgot').disabled = false;
+
+        if (error) {
+          $('forgotMessage').textContent = 'Erro ao enviar: ' + error.message;
+          $('forgotMessage').className = 'text-xs rounded-lg px-3 py-2 text-rose-400 bg-rose-600/10 border border-rose-600/30';
+        } else {
+          $('forgotMessage').textContent = '✅ Link de redefinição enviado! Verifique seu e-mail.';
+          $('forgotMessage').className = 'text-xs rounded-lg px-3 py-2 text-emerald-400 bg-emerald-600/10 border border-emerald-600/30';
+        }
+        $('forgotMessage').classList.remove('hidden');
+      }
+
+      async function handleLogout() {
+        try { await supabase.auth.signOut(); } catch (e) { /* ignore */ }
+        currentUser = null;
+        items = [];
+        activeTab = 'collection';
+        activePlatform = 'all';
+        $('searchInput').value = '';
+        $('filterCategory').value = 'all';
+        $('filterRarity').value = 'all';
+        $('filterLoan').value = 'all';
+        $('userEmail').textContent = '';
+        closeModal();
+        closeCloud();
+        showAuthForm('login');
+        $('loginPassword').value = '';
+        $('signupPassword').value = '';
+        setAuthScreenVisible(true);
+        showToast('Sessão encerrada.');
       }
 
       // ===== Supabase CRUD =====
@@ -672,84 +775,6 @@
           console.error('Erro ao deletar do Supabase:', err);
           return false;
         }
-      }
-
-      // ===== Autenticação =====
-      async function handleAuthSubmit(e) {
-        e.preventDefault();
-        const email = $('authEmail').value.trim();
-        const password = $('authPassword').value;
-        const name = $('authName').value.trim();
-        $('authError').classList.add('hidden');
-
-        if (!email || !password) { showAuthError('Informe e-mail e senha.'); return; }
-        if (currentAuthMode === 'signup' && password.length < 6) { showAuthError('A senha deve ter pelo menos 6 caracteres.'); return; }
-
-        $('authSubmit').disabled = true;
-        $('authSubmit').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + (currentAuthMode === 'login' ? 'Entrando...' : 'Criando conta...');
-
-        let response;
-        if (currentAuthMode === 'login') {
-          response = await supabase.auth.signInWithPassword({ email, password });
-        } else {
-          response = await supabase.auth.signUp({ email, password, options: { data: { name: name || email.split('@')[0] } } });
-        }
-
-        $('authSubmit').disabled = false;
-        setAuthMode(currentAuthMode);
-
-        if (response.error) {
-          const msg = response.error.message;
-          if (msg.includes('Invalid login credentials')) showAuthError('E-mail ou senha incorretos.');
-          else if (msg.includes('already registered')) showAuthError('Este e-mail já está cadastrado. Clique em "Entrar".');
-          else if (msg.includes('User already registered')) showAuthError('Este e-mail já está cadastrado. Clique em "Entrar".');
-          else showAuthError('Não foi possível entrar. Verifique os dados.');
-          return;
-        }
-
-        const session = response.data?.session;
-        const user = response.data?.user;
-
-        if (session && user) {
-          currentUser = user;
-          $('userEmail').textContent = user.email;
-          $('authPassword').value = '';
-          setAuthScreenVisible(false);
-          await loadFromSupabase();
-          switchTab('collection');
-          const displayName = user.user_metadata?.name || email.split('@')[0];
-          if (currentAuthMode === 'signup') {
-            showToast('Conta criada! Bem-vindo, ' + displayName + '!');
-          } else {
-            showToast('Bem-vindo de volta, ' + displayName + '!');
-          }
-          return;
-        }
-
-        if (user && !session) {
-          showAuthError('Conta criada! Porém o e-mail precisa ser confirmado. Desative a confirmação de e-mail no Supabase (Authentication → Providers → Email) para entrar direto.');
-          return;
-        }
-      }
-
-      async function handleLogout() {
-        try { await supabase.auth.signOut(); } catch (e) { /* ignore */ }
-        currentUser = null;
-        items = [];
-        activeTab = 'collection';
-        activePlatform = 'all';
-        if (!$('searchInput').value) {} // no-op
-        $('searchInput').value = '';
-        $('filterCategory').value = 'all';
-        $('filterRarity').value = 'all';
-        $('filterLoan').value = 'all';
-        $('userEmail').textContent = '';
-        closeModal();
-        closeCloud();
-        setAuthMode('login');
-        $('authPassword').value = '';
-        setAuthScreenVisible(true);
-        showToast('Sessão encerrada.');
       }
 
       // ===== Foto =====
@@ -1086,10 +1111,15 @@
 
       // ===== Event Listeners =====
       function bind() {
-        // Auth
-        $('authTabLogin').addEventListener('click', () => setAuthMode('login'));
-        $('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
-        $('authForm').addEventListener('submit', handleAuthSubmit);
+        // Auth - usando os forms corretos
+        $('authTabLogin').addEventListener('click', () => showAuthForm('login'));
+        $('authTabSignup').addEventListener('click', () => showAuthForm('signup'));
+        document.querySelector('.back-to-login').addEventListener('click', () => showAuthForm('login'));
+        $('btnForgotPassword').addEventListener('click', () => showAuthForm('forgot'));
+
+        $('loginForm').addEventListener('submit', handleLogin);
+        $('signupForm').addEventListener('submit', handleSignup);
+        $('forgotForm').addEventListener('submit', handleForgot);
         $('btnLogout').addEventListener('click', handleLogout);
 
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
@@ -1143,7 +1173,7 @@
       async function init() {
         bind();
         updatePriceLabel();
-        setAuthMode('login');
+        showAuthForm('login');
 
         // Tenta restaurar sessão salva (funciona no GitHub Pages)
         try {
