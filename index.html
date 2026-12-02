@@ -330,6 +330,14 @@
                 <input type="number" step="0.5" id="itemHours" placeholder="Ex: 32" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
               </div>
               <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tempo Principal (Main Story)</label>
+                <input type="number" step="0.5" id="itemMainStory" placeholder="Auto" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tempo 100% (Completionist)</label>
+                <input type="number" step="0.5" id="itemCompletionist" placeholder="Auto" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
                 <label class="block text-xs font-semibold text-slate-300 mb-1">% de Troféus / Conquistas</label>
                 <input type="number" min="0" max="100" id="itemTrophies" placeholder="Ex: 85" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
               </div>
@@ -478,6 +486,23 @@
         'Item de Colecionador / Graal': { bg: 'bg-amber-500/20', text: 'text-amber-300', icon: 'fa-trophy' }
       };
       const CATEGORY_ICONS = { 'Jogo': 'fa-gamepad', 'Console': 'fa-tv', 'Acessório / Edição Especial': 'fa-gamepad' };
+
+      // ===== Base de tempos HowLongToBeat (apenas frontend, não persistido) =====
+      const HLTB_DATA = {
+        'astrobot': { main: 12, completionist: 20 },
+        'astro bot': { main: 12, completionist: 20 },
+        'god of war': { main: 20, completionist: 40 },
+        'god of war (2018)': { main: 20, completionist: 40 },
+        'god of war ragnarok': { main: 25, completionist: 50 },
+        'the legend of zelda: breath of the wild': { main: 45, completionist: 120 },
+        'zelda breath of the wild': { main: 45, completionist: 120 },
+        'silent hill 2': { main: 14, completionist: 25 },
+        'silent hill 2 (remake)': { main: 14, completionist: 25 },
+        'elden ring': { main: 55, completionist: 120 },
+        'red dead redemption 2': { main: 50, completionist: 100 },
+        'the witcher 3': { main: 50, completionist: 120 },
+        'cyberpunk 2077': { main: 25, completionist: 100 }
+      };
 
       function showToast(msg, duration = 2600) {
         const t = $('toast');
@@ -959,6 +984,8 @@
           $('itemRating').value = item.rating != null ? item.rating : '';
           $('itemHours').value = item.hours != null ? item.hours : '';
           $('itemTrophies').value = item.trophies != null ? item.trophies : '';
+          $('itemMainStory').value = item.mainStoryHours != null ? item.mainStoryHours : '';
+          $('itemCompletionist').value = item.completionistHours != null ? item.completionistHours : '';
           $('itemPlatinum').checked = !!item.platinum;
           $('itemSerial').value = item.serial || '';
           $('itemRegion').value = item.region || '';
@@ -984,6 +1011,19 @@
       }
       function toggleLoan() { $('loanDetails').classList.toggle('hidden', !$('itemLoaned').checked); }
       function updatePriceLabel() { $('priceLabel').textContent = document.querySelector('input[name="listType"]:checked').value === 'wishlist' ? 'Preço Alvo (R$)' : 'Valor Pago (R$)'; }
+      function autoFillHLTB() {
+        const title = ($('itemTitle').value || '').trim().toLowerCase();
+        if (!title) return;
+        let found = HLTB_DATA[title];
+        if (!found) {
+          const key = Object.keys(HLTB_DATA).find(k => title.includes(k));
+          if (key) found = HLTB_DATA[key];
+        }
+        if (found) {
+          $('itemMainStory').value = found.main || '';
+          $('itemCompletionist').value = found.completionist || '';
+        }
+      }
       function collectForm() {
         return {
           id: editingId || ('it-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
@@ -999,6 +1039,8 @@
           rating: $('itemRating').value === '' ? null : Number($('itemRating').value),
           hours: $('itemHours').value === '' ? null : Number($('itemHours').value),
           trophies: $('itemTrophies').value === '' ? null : Number($('itemTrophies').value),
+          mainStoryHours: $('itemMainStory').value === '' ? null : Number($('itemMainStory').value),
+          completionistHours: $('itemCompletionist').value === '' ? null : Number($('itemCompletionist').value),
           platinum: $('itemPlatinum').checked,
           serial: $('itemSerial').value.trim(),
           region: $('itemRegion').value,
@@ -1146,6 +1188,9 @@
         $('itemLoaned').addEventListener('change', toggleLoan);
         document.querySelectorAll('input[name="listType"]').forEach(r => r.addEventListener('change', updatePriceLabel));
         $('btnSearchHLTB').addEventListener('click', () => { const q = encodeURIComponent($('itemTitle').value.trim()); window.open('https://howlongtobeat.com/search?q=' + q, '_blank'); });
+
+        // Preenchimento automático HLTB
+        $('itemTitle').addEventListener('input', () => { autoFillHLTB(); });
         $('dropZone').addEventListener('click', (e) => { if (e.target.id !== 'btnRemovePhoto') $('photoInput').click(); });
         $('photoInput').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) compressImage(f, setPhoto); e.target.value = ''; });
         $('btnRemovePhoto').addEventListener('click', (e) => { e.stopPropagation(); setPhoto(null); });
