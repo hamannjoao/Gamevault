@@ -26,340 +26,388 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0b0f19; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
-    .sync-indicator {
-      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.5; }
-    }
+    .sync-indicator { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
   </style>
 </head>
 <body class="min-h-screen pb-24">
 
-  <!-- Navbar -->
-  <header class="sticky top-0 z-40 glass border-b border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
-          <i class="fa-solid fa-gamepad text-white text-lg"></i>
-        </div>
-        <div>
-          <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">
-            GameVault <span class="text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full ml-1">2.1 · Online</span>
-          </h1>
-          <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5" id="syncStatusText">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 sync-indicator"></span>
-            Conectado ao Supabase
-          </p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" id="btnRefresh" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer" title="Sincronizar">
-          <i class="fa-solid fa-rotate"></i>
-          <span class="hidden sm:inline">Sincronizar</span>
-        </button>
-        <button type="button" id="btnOpenCloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer">
-          <i class="fa-solid fa-cloud text-indigo-400"></i>
-          <span class="hidden sm:inline">Backup</span>
-        </button>
-        <button type="button" id="btnOpenNewItem" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg transition cursor-pointer">
-          <i class="fa-solid fa-plus"></i>
-          <span>Adicionar Item</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Tabs Principais -->
-    <div class="max-w-7xl mx-auto px-4 flex gap-6 border-t border-slate-800/70 overflow-x-auto">
-      <button type="button" data-tab="collection" id="tab-collection" class="tab-btn py-3 text-sm font-semibold border-b-2 border-indigo-500 text-white whitespace-nowrap flex items-center gap-2 cursor-pointer">
-        <i class="fa-solid fa-layer-group text-indigo-400"></i> Minha Coleção <span id="count-collection" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
-      </button>
-      <button type="button" data-tab="wishlist" id="tab-wishlist" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
-        <i class="fa-solid fa-heart text-rose-400"></i> Wishlist <span id="count-wishlist" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
-      </button>
-      <button type="button" data-tab="stats" id="tab-stats" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
-        <i class="fa-solid fa-chart-pie text-emerald-400"></i> Painel & Finanças
-      </button>
-    </div>
-  </header>
-
-  <!-- Conteúdo Principal -->
-  <main id="view-items" class="max-w-7xl mx-auto px-4 pt-5">
-    <div class="glass rounded-2xl p-4 mb-6 space-y-4">
-      <div class="flex flex-col md:flex-row gap-3">
-        <div class="relative flex-1">
-          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-          <input type="text" id="searchInput" placeholder="Buscar por nome, plataforma, pessoa emprestada..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-        </div>
-        <div class="flex gap-2 overflow-x-auto pb-1 md:pb-0">
-          <select id="filterCategory" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
-            <option value="all">Todas Categorias</option>
-            <option value="Jogo">🎮 Jogos</option>
-            <option value="Console">🖥️ Consoles</option>
-            <option value="Acessório / Edição Especial">🕹️ Acessórios & Ed. Especiais</option>
-          </select>
-          <select id="filterRarity" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
-            <option value="all">Qualquer Raridade</option>
-            <option value="Comum">Comum</option>
-            <option value="Incomum">Incomum</option>
-            <option value="Raro">Raro</option>
-            <option value="Muito Raro">Muito Raro</option>
-            <option value="Item de Colecionador / Graal">Item de Colecionador / Graal</option>
-          </select>
-          <select id="filterLoan" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
-            <option value="all">Status: Todos</option>
-            <option value="loaned">⚠️ Apenas Emprestados</option>
-            <option value="platinum">🏆 Platinados / 100%</option>
-          </select>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="platformPills"></div>
-    </div>
-
-    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
-
-    <div id="emptyState" class="hidden text-center py-16 glass rounded-2xl">
-      <div class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400 text-2xl">
-        <i class="fa-solid fa-box-open"></i>
-      </div>
-      <h3 class="text-lg font-bold text-white">Nenhum item encontrado</h3>
-      <p class="text-sm text-slate-400 max-w-md mx-auto mt-1">Adicione seus jogos, consoles ou controles especiais ou ajuste os filtros acima.</p>
-      <button type="button" id="btnEmptyAdd" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition cursor-pointer">+ Cadastrar Primeiro Item</button>
-    </div>
-  </main>
-
-  <!-- View: Painel & Finanças -->
-  <section id="view-stats" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="statsCards"></div>
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="glass rounded-2xl p-5">
-        <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-tv text-indigo-400"></i> Distribuição por Plataforma</h3>
-        <div id="platformBreakdown" class="space-y-3"></div>
-      </div>
-      <div class="glass rounded-2xl p-5">
-        <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-handshake text-amber-400"></i> Itens Emprestados no Momento</h3>
-        <div id="loanedList" class="space-y-3"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Modal Cadastro / Edição -->
-  <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-slate-700 shadow-2xl">
-      <div class="sticky top-0 z-10 bg-slate-900 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="font-bold text-lg text-white" id="modalTitle">Novo Item no Acervo</h2>
-        <button type="button" id="btnCloseItemModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <form id="itemForm" class="p-5 space-y-4">
-        <input type="hidden" id="itemId" />
-        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
-          <label class="cursor-pointer">
-            <input type="radio" name="listType" value="collection" checked class="peer sr-only" />
-            <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition"><i class="fa-solid fa-check-circle mr-1"></i> Já Tenho (Coleção)</div>
-          </label>
-          <label class="cursor-pointer">
-            <input type="radio" name="listType" value="wishlist" class="peer sr-only" />
-            <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-rose-600 peer-checked:text-white transition"><i class="fa-solid fa-heart mr-1"></i> Quero Comprar (Wishlist)</div>
-          </label>
+  <!-- Tela de Autenticação -->
+  <div id="authScreen" class="hidden fixed inset-0 z-[80] bg-[#0b0f19] flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+      <div class="glass rounded-2xl border border-slate-700 shadow-2xl overflow-hidden">
+        <div class="px-6 pt-8 pb-6 text-center">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center mx-auto shadow-lg mb-4">
+            <i class="fa-solid fa-gamepad text-white text-2xl"></i>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white">GameVault <span class="text-sm font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full ml-1">2.1 · Online</span></h2>
+          <p class="text-sm text-slate-400 mt-1">Entre para acessar sua coleção gamer</p>
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto do Item (Upload PC ou Câmera no Celular)</label>
-          <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-4 text-center cursor-pointer transition bg-slate-900/50 relative overflow-hidden">
-            <input type="file" id="photoInput" accept="image/*" class="hidden" />
-            <div id="photoPreviewContainer" class="hidden relative">
-              <img id="photoPreview" src="" alt="Preview" class="max-h-48 mx-auto rounded-xl object-contain shadow-lg" />
-              <button type="button" id="btnRemovePhoto" class="mt-2 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Remover Foto</button>
-            </div>
-            <div id="photoPlaceholder" class="py-3 space-y-1">
-              <i class="fa-solid fa-camera text-2xl text-indigo-400"></i>
-              <p class="text-xs sm:text-sm font-medium text-slate-200">Clique para escolher arquivo, tirar foto ou arraste a imagem aqui</p>
-              <p class="text-[11px] text-slate-500">Compressão automática para sincronizar rápido</p>
-            </div>
+        <!-- Abas Entrar / Criar Conta -->
+        <div class="px-6">
+          <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="authTabLogin" class="auth-tab py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white">Entrar</button>
+            <button type="button" id="authTabSignup" class="auth-tab py-2 rounded-lg text-sm font-semibold transition cursor-pointer bg-transparent text-slate-400 hover:text-white">Criar Conta</button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <form id="authForm" class="p-6 space-y-4">
+          <div id="authNameField" class="hidden">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Seu Nome</label>
+            <input type="text" id="authName" placeholder="Ex: João" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Categoria do Item *</label>
-            <select id="itemCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-              <option value="Jogo">🎮 Jogo</option>
-              <option value="Console">🖥️ Console</option>
-              <option value="Acessório / Edição Especial">🕹️ Acessório / Controle / Ed. Especial</option>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">E-mail</label>
+            <input type="email" id="authEmail" required placeholder="voce@email.com" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Senha</label>
+            <input type="password" id="authPassword" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <p id="authError" class="hidden text-xs font-medium text-rose-400 bg-rose-600/10 border border-rose-600/30 rounded-lg px-3 py-2"></p>
+          <button type="submit" id="authSubmit" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-right-to-bracket"></i> Entrar
+          </button>
+          <p class="text-[11px] text-slate-500 text-center">Sua conta é criada no Supabase e seus dados ficam protegidos e separados por usuário.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteúdo do App -->
+  <div id="appContent" class="hidden">
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 glass border-b border-slate-800">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+            <i class="fa-solid fa-gamepad text-white text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">
+              GameVault <span class="text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full ml-1">2.1 · Online</span>
+            </h1>
+            <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5" id="syncStatusText">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 sync-indicator"></span>
+              Conectado ao Supabase
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="hidden lg:flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700">
+            <i class="fa-solid fa-user text-indigo-400 text-xs"></i>
+            <span id="userEmail" class="text-xs text-slate-300 max-w-[160px] truncate"></span>
+          </div>
+          <button type="button" id="btnRefresh" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer" title="Sincronizar">
+            <i class="fa-solid fa-rotate"></i>
+            <span class="hidden sm:inline">Sincronizar</span>
+          </button>
+          <button type="button" id="btnOpenCloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer">
+            <i class="fa-solid fa-cloud text-indigo-400"></i>
+            <span class="hidden sm:inline">Backup</span>
+          </button>
+          <button type="button" id="btnOpenNewItem" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg transition cursor-pointer">
+            <i class="fa-solid fa-plus"></i>
+            <span>Adicionar Item</span>
+          </button>
+          <button type="button" id="btnLogout" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer" title="Sair">
+            <i class="fa-solid fa-right-from-bracket text-rose-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs Principais -->
+      <div class="max-w-7xl mx-auto px-4 flex gap-6 border-t border-slate-800/70 overflow-x-auto">
+        <button type="button" data-tab="collection" id="tab-collection" class="tab-btn py-3 text-sm font-semibold border-b-2 border-indigo-500 text-white whitespace-nowrap flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-layer-group text-indigo-400"></i> Minha Coleção <span id="count-collection" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
+        </button>
+        <button type="button" data-tab="wishlist" id="tab-wishlist" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-heart text-rose-400"></i> Wishlist <span id="count-wishlist" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
+        </button>
+        <button type="button" data-tab="stats" id="tab-stats" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+          <i class="fa-solid fa-chart-pie text-emerald-400"></i> Painel & Finanças
+        </button>
+      </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main id="view-items" class="max-w-7xl mx-auto px-4 pt-5">
+      <div class="glass rounded-2xl p-4 mb-6 space-y-4">
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input type="text" id="searchInput" placeholder="Buscar por nome, plataforma, pessoa emprestada..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div class="flex gap-2 overflow-x-auto pb-1 md:pb-0">
+            <select id="filterCategory" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="all">Todas Categorias</option>
+              <option value="Jogo">🎮 Jogos</option>
+              <option value="Console">🖥️ Consoles</option>
+              <option value="Acessório / Edição Especial">🕹️ Acessórios & Ed. Especiais</option>
             </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Plataforma / Família *</label>
-            <input type="text" id="itemPlatform" list="platformsList" required placeholder="Ex: PS5, Switch 2, PS4, PS3..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            <datalist id="platformsList">
-              <option value="PS5"><option value="Switch 2"><option value="PS4"><option value="PS3"><option value="Nintendo Switch"><option value="Xbox Series X">
-            </datalist>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Jogo, Console ou Controle *</label>
-            <input type="text" id="itemTitle" required placeholder="Ex: DualSense 30th Anniversary ou Astro Bot" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Nível de Raridade</label>
-            <select id="itemRarity" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+            <select id="filterRarity" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="all">Qualquer Raridade</option>
               <option value="Comum">Comum</option>
               <option value="Incomum">Incomum</option>
               <option value="Raro">Raro</option>
               <option value="Muito Raro">Muito Raro</option>
               <option value="Item de Colecionador / Graal">Item de Colecionador / Graal</option>
             </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1" id="priceLabel">Valor Pago (R$)</label>
-            <input type="number" step="0.01" id="itemPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Valor Estimado (R$)</label>
-            <input type="number" step="0.01" id="itemMarketPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Condição / Mídia</label>
-            <select id="itemCondition" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-              <option value="Físico Completo (CIB)">Físico Completo (CIB)</option>
-              <option value="Lacrado (Sealed)">Lacrado (Sealed)</option>
-              <option value="Mídia Digital">Mídia Digital</option>
-              <option value="Sem Caixa (Loose)">Sem Caixa (Loose)</option>
-              <option value="Edição de Colecionador">Edição de Colecionador</option>
+            <select id="filterLoan" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+              <option value="all">Status: Todos</option>
+              <option value="loaned">⚠️ Apenas Emprestados</option>
+              <option value="platinum">🏆 Platinados / 100%</option>
             </select>
           </div>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1" id="platformPills"></div>
+      </div>
+
+      <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+      <div id="emptyState" class="hidden text-center py-16 glass rounded-2xl">
+        <div class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400 text-2xl">
+          <i class="fa-solid fa-box-open"></i>
+        </div>
+        <h3 class="text-lg font-bold text-white">Nenhum item encontrado</h3>
+        <p class="text-sm text-slate-400 max-w-md mx-auto mt-1">Adicione seus jogos, consoles ou controles especiais ou ajuste os filtros acima.</p>
+        <button type="button" id="btnEmptyAdd" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition cursor-pointer">+ Cadastrar Primeiro Item</button>
+      </div>
+    </main>
+
+    <!-- View: Painel & Finanças -->
+    <section id="view-stats" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="statsCards"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl p-5">
+          <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-tv text-indigo-400"></i> Distribuição por Plataforma</h3>
+          <div id="platformBreakdown" class="space-y-3"></div>
+        </div>
+        <div class="glass rounded-2xl p-5">
+          <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-handshake text-amber-400"></i> Itens Emprestados no Momento</h3>
+          <div id="loanedList" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal Cadastro / Edição -->
+    <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-slate-700 shadow-2xl">
+        <div class="sticky top-0 z-10 bg-slate-900 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="font-bold text-lg text-white" id="modalTitle">Novo Item no Acervo</h2>
+          <button type="button" id="btnCloseItemModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="itemForm" class="p-5 space-y-4">
+          <input type="hidden" id="itemId" />
+          <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <label class="cursor-pointer">
+              <input type="radio" name="listType" value="collection" checked class="peer sr-only" />
+              <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition"><i class="fa-solid fa-check-circle mr-1"></i> Já Tenho (Coleção)</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="listType" value="wishlist" class="peer sr-only" />
+              <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-rose-600 peer-checked:text-white transition"><i class="fa-solid fa-heart mr-1"></i> Quero Comprar (Wishlist)</div>
+            </label>
+          </div>
+
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Sua Nota (0 a 10)</label>
-            <input type="number" step="0.5" min="0" max="10" id="itemRating" placeholder="9.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto do Item (Upload PC ou Câmera no Celular)</label>
+            <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-4 text-center cursor-pointer transition bg-slate-900/50 relative overflow-hidden">
+              <input type="file" id="photoInput" accept="image/*" class="hidden" />
+              <div id="photoPreviewContainer" class="hidden relative">
+                <img id="photoPreview" src="" alt="Preview" class="max-h-48 mx-auto rounded-xl object-contain shadow-lg" />
+                <button type="button" id="btnRemovePhoto" class="mt-2 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Remover Foto</button>
+              </div>
+              <div id="photoPlaceholder" class="py-3 space-y-1">
+                <i class="fa-solid fa-camera text-2xl text-indigo-400"></i>
+                <p class="text-xs sm:text-sm font-medium text-slate-200">Clique para escolher arquivo, tirar foto ou arraste a imagem aqui</p>
+                <p class="text-[11px] text-slate-500">Compressão automática para sincronizar rápido</p>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <div id="gameSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Progresso & Troféus (Dados Gamer)</span>
-            <button type="button" id="btnSearchHLTB" class="text-xs text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-stopwatch"></i> Consultar HowLongToBeat</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Tempo para Zerar / Jogado (h)</label>
-              <input type="number" step="0.5" id="itemHours" placeholder="Ex: 32" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">% de Troféus / Conquistas</label>
-              <input type="number" min="0" max="100" id="itemTrophies" placeholder="Ex: 85" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-            <div class="flex items-end pb-1">
-              <label class="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" id="itemPlatinum" class="w-4 h-4 rounded accent-indigo-600" />
-                <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-trophy mr-1"></i> Platinado / 1000G</span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div id="controlSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3 hidden">
-          <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Detalhes de Hardware / Edição</span>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Nº de Série / Modelo</label>
-              <input type="text" id="itemSerial" placeholder="Ex: CFI-2000 B01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Região</label>
-              <select id="itemRegion" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
-                <option value="">Não informada</option>
-                <option value="Nacional (BR)">Nacional (BR)</option>
-                <option value="Americana (NTSC-U)">Americana (NTSC-U)</option>
-                <option value="Europeia (PAL)">Europeia (PAL)</option>
-                <option value="Japonesa (NTSC-J)">Japonesa (NTSC-J)</option>
-                <option value="Outra">Outra</option>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Categoria do Item *</label>
+              <select id="itemCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="Jogo">🎮 Jogo</option>
+                <option value="Console">🖥️ Console</option>
+                <option value="Acessório / Edição Especial">🕹️ Acessório / Controle / Ed. Especial</option>
               </select>
             </div>
-            <div class="flex items-end pb-2">
-              <label class="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" id="itemLimited" class="w-4 h-4 rounded accent-purple-600" />
-                <span class="text-sm font-semibold text-purple-300"><i class="fa-solid fa-star mr-1"></i> Edição Limitada</span>
-              </label>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Plataforma / Família *</label>
+              <input type="text" id="itemPlatform" list="platformsList" required placeholder="Ex: PS5, Switch 2, PS4, PS3..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <datalist id="platformsList">
+                <option value="PS5"><option value="Switch 2"><option value="PS4"><option value="PS3"><option value="Nintendo Switch"><option value="Xbox Series X">
+              </datalist>
             </div>
           </div>
-        </div>
 
-        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
-          <label class="flex items-center gap-2 cursor-pointer select-none">
-            <input type="checkbox" id="itemLoaned" class="w-4 h-4 rounded accent-amber-600" />
-            <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-handshake mr-1"></i> Está emprestado no momento</span>
-          </label>
-          <div id="loanDetails" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Emprestado para</label>
-              <input type="text" id="itemLoanedTo" placeholder="Ex: Maria" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Jogo, Console ou Controle *</label>
+              <input type="text" id="itemTitle" required placeholder="Ex: DualSense 30th Anniversary ou Astro Bot" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Data do empréstimo</label>
-              <input type="date" id="itemLoanDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nível de Raridade</label>
+              <select id="itemRarity" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="Comum">Comum</option>
+                <option value="Incomum">Incomum</option>
+                <option value="Raro">Raro</option>
+                <option value="Muito Raro">Muito Raro</option>
+                <option value="Item de Colecionador / Graal">Item de Colecionador / Graal</option>
+              </select>
             </div>
           </div>
-        </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-300 mb-1">Observações / História do Item</label>
-          <textarea id="itemNotes" rows="3" placeholder="Ex: Comprado em lançamento, edição com bônus exclusivo..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
-        </div>
-
-        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
-          <button type="button" id="btnDeleteItem" class="hidden px-4 py-2.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold border border-rose-600/30 transition cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Excluir</button>
-          <div class="flex items-center gap-2 ml-auto">
-            <button type="button" id="btnCancelItem" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
-            <button type="submit" id="btnSaveItem" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg transition cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Item</button>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1" id="priceLabel">Valor Pago (R$)</label>
+              <input type="number" step="0.01" id="itemPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Valor Estimado (R$)</label>
+              <input type="number" step="0.01" id="itemMarketPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Condição / Mídia</label>
+              <select id="itemCondition" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="Físico Completo (CIB)">Físico Completo (CIB)</option>
+                <option value="Lacrado (Sealed)">Lacrado (Sealed)</option>
+                <option value="Mídia Digital">Mídia Digital</option>
+                <option value="Sem Caixa (Loose)">Sem Caixa (Loose)</option>
+                <option value="Edição de Colecionador">Edição de Colecionador</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Sua Nota (0 a 10)</label>
+              <input type="number" step="0.5" min="0" max="10" id="itemRating" placeholder="9.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
           </div>
+
+          <div id="gameSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Progresso & Troféus (Dados Gamer)</span>
+              <button type="button" id="btnSearchHLTB" class="text-xs text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-stopwatch"></i> Consultar HowLongToBeat</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tempo para Zerar / Jogado (h)</label>
+                <input type="number" step="0.5" id="itemHours" placeholder="Ex: 32" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">% de Troféus / Conquistas</label>
+                <input type="number" min="0" max="100" id="itemTrophies" placeholder="Ex: 85" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="flex items-end pb-1">
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" id="itemPlatinum" class="w-4 h-4 rounded accent-indigo-600" />
+                  <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-trophy mr-1"></i> Platinado / 1000G</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div id="controlSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3 hidden">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Detalhes de Hardware / Edição</span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Nº de Série / Modelo</label>
+                <input type="text" id="itemSerial" placeholder="Ex: CFI-2000 B01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Região</label>
+                <select id="itemRegion" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                  <option value="">Não informada</option>
+                  <option value="Nacional (BR)">Nacional (BR)</option>
+                  <option value="Americana (NTSC-U)">Americana (NTSC-U)</option>
+                  <option value="Europeia (PAL)">Europeia (PAL)</option>
+                  <option value="Japonesa (NTSC-J)">Japonesa (NTSC-J)</option>
+                  <option value="Outra">Outra</option>
+                </select>
+              </div>
+              <div class="flex items-end pb-2">
+                <label class="flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" id="itemLimited" class="w-4 h-4 rounded accent-purple-600" />
+                  <span class="text-sm font-semibold text-purple-300"><i class="fa-solid fa-star mr-1"></i> Edição Limitada</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="itemLoaned" class="w-4 h-4 rounded accent-amber-600" />
+              <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-handshake mr-1"></i> Está emprestado no momento</span>
+            </label>
+            <div id="loanDetails" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Emprestado para</label>
+                <input type="text" id="itemLoanedTo" placeholder="Ex: Maria" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Data do empréstimo</label>
+                <input type="date" id="itemLoanDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Observações / História do Item</label>
+            <textarea id="itemNotes" rows="3" placeholder="Ex: Comprado em lançamento, edição com bônus exclusivo..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+            <button type="button" id="btnDeleteItem" class="hidden px-4 py-2.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold border border-rose-600/30 transition cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Excluir</button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" id="btnCancelItem" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
+              <button type="submit" id="btnSaveItem" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg transition cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Item</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Nuvem / Backup -->
+    <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl">
+        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+          <h2 class="font-bold text-lg text-white flex items-center gap-2"><i class="fa-solid fa-cloud text-indigo-400"></i> Backup Local</h2>
+          <button type="button" id="btnCloseCloud" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
         </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal Nuvem / Backup -->
-  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="font-bold text-lg text-white flex items-center gap-2"><i class="fa-solid fa-cloud text-indigo-400"></i> Backup Local</h2>
-        <button type="button" id="btnCloseCloud" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="p-5 space-y-3">
-        <p class="text-sm text-slate-300" id="cloudInfo"></p>
-        <div class="space-y-2">
-          <button type="button" id="btnExport" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"><i class="fa-solid fa-download"></i> Exportar Backup (JSON)</button>
-          <label class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-slate-700">
-            <i class="fa-solid fa-upload"></i> Importar Backup (JSON)
-            <input type="file" id="importInput" accept=".json,application/json" class="hidden" />
-          </label>
-          <button type="button" id="btnClearAll" class="w-full px-4 py-3 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-rose-600/30"><i class="fa-solid fa-eraser"></i> Apagar Tudo</button>
+        <div class="p-5 space-y-3">
+          <p class="text-sm text-slate-300" id="cloudInfo"></p>
+          <div class="space-y-2">
+            <button type="button" id="btnExport" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"><i class="fa-solid fa-download"></i> Exportar Backup (JSON)</button>
+            <label class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-slate-700">
+              <i class="fa-solid fa-upload"></i> Importar Backup (JSON)
+              <input type="file" id="importInput" accept=".json,application/json" class="hidden" />
+            </label>
+            <button type="button" id="btnClearAll" class="w-full px-4 py-3 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-rose-600/30"><i class="fa-solid fa-eraser"></i> Apagar Tudo</button>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">Sua coleção está salva online no Supabase. Use o backup JSON apenas para segurança adicional.</p>
         </div>
-        <p class="text-[11px] text-slate-500 leading-relaxed">Sua coleção está salva online no Supabase. Use o backup JSON apenas para segurança adicional.</p>
       </div>
     </div>
-  </div>
 
-  <!-- Modal Confirmação de Exclusão -->
-  <div id="confirmModal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass rounded-2xl w-full max-w-sm border border-slate-700 shadow-2xl p-6 text-center">
-      <div class="w-14 h-14 rounded-2xl bg-rose-600/15 flex items-center justify-center mx-auto mb-4 text-rose-400 text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
-      <h3 class="text-lg font-bold text-white">Excluir item?</h3>
-      <p class="text-sm text-slate-400 mt-1" id="confirmText">Essa ação não pode ser desfeita.</p>
-      <div class="flex gap-2 mt-5">
-        <button type="button" id="btnCancelConfirm" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
-        <button type="button" id="btnConfirmDelete" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">Excluir</button>
+    <!-- Modal Confirmação de Exclusão -->
+    <div id="confirmModal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass rounded-2xl w-full max-w-sm border border-slate-700 shadow-2xl p-6 text-center">
+        <div class="w-14 h-14 rounded-2xl bg-rose-600/15 flex items-center justify-center mx-auto mb-4 text-rose-400 text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        <h3 class="text-lg font-bold text-white">Excluir item?</h3>
+        <p class="text-sm text-slate-400 mt-1" id="confirmText">Essa ação não pode ser desfeita.</p>
+        <div class="flex gap-2 mt-5">
+          <button type="button" id="btnCancelConfirm" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
+          <button type="button" id="btnConfirmDelete" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">Excluir</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-2xl max-w-[90vw] text-center"></div>
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-2xl max-w-[90vw] text-center"></div>
+  </div>
 
   <script>
     (function () {
@@ -377,7 +425,8 @@
       let currentPhoto = null;
       let editingId = null;
       let pendingDeleteId = null;
-      let isOnline = true;
+      let currentUser = null;
+      let currentAuthMode = 'login';
 
       // ===== Helpers =====
       const $ = (id) => document.getElementById(id);
@@ -401,22 +450,66 @@
         t._timer = setTimeout(() => t.classList.add('hidden'), duration);
       }
 
+      function showAuthError(msg) {
+        const el = $('authError');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      }
+
       function updateSyncStatus(online, msg) {
         const el = $('syncStatusText');
         if (online) {
           el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 sync-indicator"></span> ' + (msg || 'Conectado ao Supabase');
         } else {
-          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> ' + (msg || 'Offline — salvando localmente');
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> ' + (msg || 'Offline — não foi possível sincronizar');
         }
       }
 
+      function setAuthScreenVisible(show) {
+        $('authScreen').classList.toggle('hidden', !show);
+        $('appContent').classList.toggle('hidden', show);
+        document.body.style.overflow = show ? 'hidden' : '';
+      }
+
+      function setAuthMode(mode) {
+        currentAuthMode = mode;
+        const isLogin = mode === 'login';
+        $('authTabLogin').classList.toggle('bg-indigo-600', isLogin);
+        $('authTabLogin').classList.toggle('text-white', isLogin);
+        $('authTabLogin').classList.toggle('bg-transparent', !isLogin);
+        $('authTabLogin').classList.toggle('text-slate-400', !isLogin);
+        $('authTabSignup').classList.toggle('bg-indigo-600', !isLogin);
+        $('authTabSignup').classList.toggle('text-white', !isLogin);
+        $('authTabSignup').classList.toggle('bg-transparent', isLogin);
+        $('authTabSignup').classList.toggle('text-slate-400', isLogin);
+        $('authNameField').classList.toggle('hidden', isLogin);
+        $('authSubmit').innerHTML = isLogin ? '<i class="fa-solid fa-right-to-bracket"></i> Entrar' : '<i class="fa-solid fa-user-plus"></i> Criar Conta';
+        $('authError').classList.add('hidden');
+      }
+
       // ===== Supabase CRUD =====
-      async function loadFromSupabase() {
+      async function getCurrentUserId() {
+        if (currentUser?.id) return currentUser.id;
         try {
-          const { data, error } = await supabase.from('gamevault_items').select('*').order('created_at', { ascending: false });
+          const { data } = await supabase.auth.getUser();
+          if (data?.user) { currentUser = data.user; $('userEmail').textContent = data.user.email; return data.user.id; }
+        } catch (e) { /* token expirado etc. */ }
+        return null;
+      }
+
+      async function loadFromSupabase() {
+        const userId = await getCurrentUserId();
+        if (!userId) {
+          items = [];
+          setAuthScreenVisible(true);
+          return false;
+        }
+        try {
+          const { data, error } = await supabase.from('gamevault_items').select('*').eq('user_id', userId).order('created_at', { ascending: false });
           if (error) throw error;
           items = (data || []).map(row => ({
             id: row.id,
+            userId: row.user_id,
             listType: row.list_type,
             photo: row.photo || '',
             category: row.category,
@@ -439,22 +532,23 @@
             notes: row.notes || '',
             createdAt: row.created_at
           }));
-          isOnline = true;
           updateSyncStatus(true, 'Sincronizado com Supabase');
           return true;
         } catch (err) {
           console.error('Erro ao carregar do Supabase:', err);
-          isOnline = false;
-          updateSyncStatus(false, 'Erro ao conectar — usando dados locais');
+          updateSyncStatus(false, 'Erro ao conectar');
           return false;
         }
       }
 
       async function saveToSupabase(item) {
+        const userId = await getCurrentUserId();
+        if (!userId) { showToast('Sessão expirada. Entre novamente.'); return false; }
         const row = {
           id: item.id,
+          user_id: userId,
           list_type: item.listType,
-          photo: item.photo,
+          photo: item.photo || null,
           category: item.category,
           platform: item.platform,
           title: item.title,
@@ -475,6 +569,8 @@
           notes: item.notes,
           updated_at: new Date().toISOString()
         };
+        if (!item.createdAt) row.created_at = new Date().toISOString();
+        else row.created_at = item.createdAt;
 
         try {
           const { error } = await supabase.from('gamevault_items').upsert(row, { onConflict: 'id' });
@@ -495,6 +591,84 @@
           console.error('Erro ao deletar do Supabase:', err);
           return false;
         }
+      }
+
+      // ===== Autenticação =====
+      async function handleAuthSubmit(e) {
+        e.preventDefault();
+        const email = $('authEmail').value.trim();
+        const password = $('authPassword').value;
+        const name = $('authName').value.trim();
+        $('authError').classList.add('hidden');
+
+        if (!email || !password) { showAuthError('Informe e-mail e senha.'); return; }
+        if (currentAuthMode === 'signup' && password.length < 6) { showAuthError('A senha deve ter pelo menos 6 caracteres.'); return; }
+
+        $('authSubmit').disabled = true;
+        $('authSubmit').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + (currentAuthMode === 'login' ? 'Entrando...' : 'Criando conta...');
+
+        let response;
+        if (currentAuthMode === 'login') {
+          response = await supabase.auth.signInWithPassword({ email, password });
+        } else {
+          response = await supabase.auth.signUp({ email, password, options: { data: { name: name || email.split('@')[0] } } });
+        }
+
+        $('authSubmit').disabled = false;
+        setAuthMode(currentAuthMode);
+
+        if (response.error) {
+          const msg = response.error.message;
+          if (msg.includes('Invalid login credentials')) showAuthError('E-mail ou senha incorretos.');
+          else if (msg.includes('already registered')) showAuthError('Este e-mail já está cadastrado. Clique em "Entrar".');
+          else if (msg.includes('User already registered')) showAuthError('Este e-mail já está cadastrado. Clique em "Entrar".');
+          else showAuthError('Não foi possível entrar. Verifique os dados.');
+          return;
+        }
+
+        const session = response.data?.session;
+        const user = response.data?.user;
+
+        if (session && user) {
+          currentUser = user;
+          $('userEmail').textContent = user.email;
+          $('authPassword').value = '';
+          setAuthScreenVisible(false);
+          await loadFromSupabase();
+          switchTab('collection');
+          const displayName = user.user_metadata?.name || email.split('@')[0];
+          if (currentAuthMode === 'signup') {
+            showToast('Conta criada! Bem-vindo, ' + displayName + '!');
+          } else {
+            showToast('Bem-vindo de volta, ' + displayName + '!');
+          }
+          return;
+        }
+
+        if (user && !session) {
+          showAuthError('Conta criada! Porém o e-mail precisa ser confirmado. Desative a confirmação de e-mail no Supabase (Authentication → Providers → Email) para entrar direto.');
+          return;
+        }
+      }
+
+      async function handleLogout() {
+        try { await supabase.auth.signOut(); } catch (e) { /* ignore */ }
+        currentUser = null;
+        items = [];
+        activeTab = 'collection';
+        activePlatform = 'all';
+        if (!$('searchInput').value) {} // no-op
+        $('searchInput').value = '';
+        $('filterCategory').value = 'all';
+        $('filterRarity').value = 'all';
+        $('filterLoan').value = 'all';
+        $('userEmail').textContent = '';
+        closeModal();
+        closeCloud();
+        setAuthMode('login');
+        $('authPassword').value = '';
+        setAuthScreenVisible(true);
+        showToast('Sessão encerrada.');
       }
 
       // ===== Foto =====
@@ -604,7 +778,6 @@
         const totalPaid = sum(coll, 'price');
         const totalMarket = sum(coll, 'marketPrice');
         const wishValue = sum(wish, 'marketPrice') || sum(wish, 'price');
-        const platinados = coll.filter(i => i.platinum).length;
         const cards = [
           { label: 'Itens na Coleção', value: coll.length, icon: 'fa-box', color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
           { label: 'Total Investido', value: money(totalPaid), icon: 'fa-wallet', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
@@ -736,15 +909,15 @@
         if (!$('itemTitle').value.trim()) { showToast('Informe o nome do item.'); return; }
         if (!$('itemPlatform').value.trim()) { showToast('Informe a plataforma.'); return; }
         const data = collectForm();
-        
+
         $('btnSaveItem').disabled = true;
         $('btnSaveItem').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Salvando...';
-        
+
         const success = await saveToSupabase(data);
-        
+
         $('btnSaveItem').disabled = false;
         $('btnSaveItem').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> ' + (editingId ? 'Atualizar Item' : 'Salvar Item');
-        
+
         if (success) {
           if (editingId) { const idx = items.findIndex(x => x.id === editingId); if (idx >= 0) items[idx] = data; else items.push(data); }
           else { items.push(data); }
@@ -752,7 +925,7 @@
           render();
           showToast(editingId ? 'Item atualizado com sucesso!' : 'Item adicionado ao acervo!');
         } else {
-          showToast('Erro ao salvar. Tente novamente.');
+          showToast('Erro ao salvar. Verifique sua conexão ou sessão.');
         }
       }
       function openConfirm(id, label) {
@@ -764,12 +937,12 @@
         if (pendingDeleteId) {
           $('btnConfirmDelete').disabled = true;
           $('btnConfirmDelete').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Excluindo...';
-          
+
           const success = await deleteFromSupabase(pendingDeleteId);
-          
+
           $('btnConfirmDelete').disabled = false;
           $('btnConfirmDelete').innerHTML = 'Excluir';
-          
+
           if (success) {
             items = items.filter(x => x.id !== pendingDeleteId);
             render();
@@ -785,7 +958,7 @@
 
       // ===== Nuvem / Backup =====
       function openCloud() {
-        $('cloudInfo').textContent = 'Coleção com ' + items.length + ' item' + (items.length === 1 ? '' : 's') + ' salva online no Supabase.';
+        $('cloudInfo').textContent = 'Coleção com ' + items.length + ' item' + (items.length === 1 ? '' : 's') + ' — salva online no Supabase (conta: ' + (currentUser?.email || 'logado') + ').';
         $('cloudModal').classList.remove('hidden');
       }
       function closeCloud() { $('cloudModal').classList.add('hidden'); }
@@ -805,7 +978,7 @@
             const list = Array.isArray(data) ? data : data.items;
             if (!Array.isArray(list)) throw new Error('formato');
             const cleaned = list.filter(i => i && i.title).map(i => ({ ...i, id: i.id || ('it-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)) }));
-            
+
             showToast('Importando ' + cleaned.length + ' item(ns)...');
             for (const item of cleaned) {
               await saveToSupabase(item);
@@ -832,6 +1005,12 @@
 
       // ===== Event Listeners =====
       function bind() {
+        // Auth
+        $('authTabLogin').addEventListener('click', () => setAuthMode('login'));
+        $('authTabSignup').addEventListener('click', () => setAuthMode('signup'));
+        $('authForm').addEventListener('submit', handleAuthSubmit);
+        $('btnLogout').addEventListener('click', handleLogout);
+
         document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
         $('btnOpenNewItem').addEventListener('click', () => openModal(null));
         $('btnEmptyAdd').addEventListener('click', () => openModal(null));
@@ -883,10 +1062,24 @@
       async function init() {
         bind();
         updatePriceLabel();
-        updateSyncStatus(true, 'Carregando do Supabase...');
-        await loadFromSupabase();
-        switchTab('collection');
+        setAuthMode('login');
+
+        // Tenta restaurar sessão salva (funciona no GitHub Pages)
+        try {
+          const { data } = await supabase.auth.getSession();
+          if (data?.session?.user) {
+            currentUser = data.session.user;
+            $('userEmail').textContent = currentUser.email;
+            setAuthScreenVisible(false);
+            await loadFromSupabase();
+            switchTab('collection');
+            return;
+          }
+        } catch (e) { /* sem sessão */ }
+
+        setAuthScreenVisible(true);
       }
+
       document.addEventListener('DOMContentLoaded', init);
     })();
   </script>
