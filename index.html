@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameVault 2.1 — Acervo Gamer Online</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      margin: 0;
+    }
+    .glass {
+      background: rgba(17, 24, 39, 0.9);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+    .card-hover:hover { transform: translateY(-3px); border-color: rgba(99,102,241,0.5); box-shadow: 0 12px 24px -8px rgba(0,0,0,0.6); }
+    .hidden { display: none !important; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+    .sync-indicator {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-gamepad text-white text-lg"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg tracking-tight text-white leading-none">
+            GameVault <span class="text-xs font-semibold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-full ml-1">2.1 · Online</span>
+          </h1>
+          <p class="text-xs text-slate-400 mt-0.5 flex items-center gap-1.5" id="syncStatusText">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 sync-indicator"></span>
+            Conectado ao Supabase
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnRefresh" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer" title="Sincronizar">
+          <i class="fa-solid fa-rotate"></i>
+          <span class="hidden sm:inline">Sincronizar</span>
+        </button>
+        <button type="button" id="btnOpenCloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium flex items-center gap-2 border border-slate-700 transition cursor-pointer">
+          <i class="fa-solid fa-cloud text-indigo-400"></i>
+          <span class="hidden sm:inline">Backup</span>
+        </button>
+        <button type="button" id="btnOpenNewItem" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg transition cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span>Adicionar Item</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs Principais -->
+    <div class="max-w-7xl mx-auto px-4 flex gap-6 border-t border-slate-800/70 overflow-x-auto">
+      <button type="button" data-tab="collection" id="tab-collection" class="tab-btn py-3 text-sm font-semibold border-b-2 border-indigo-500 text-white whitespace-nowrap flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-layer-group text-indigo-400"></i> Minha Coleção <span id="count-collection" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
+      </button>
+      <button type="button" data-tab="wishlist" id="tab-wishlist" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-heart text-rose-400"></i> Wishlist <span id="count-wishlist" class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-slate-300">0</span>
+      </button>
+      <button type="button" data-tab="stats" id="tab-stats" class="tab-btn py-3 text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap flex items-center gap-2 cursor-pointer">
+        <i class="fa-solid fa-chart-pie text-emerald-400"></i> Painel & Finanças
+      </button>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main id="view-items" class="max-w-7xl mx-auto px-4 pt-5">
+    <div class="glass rounded-2xl p-4 mb-6 space-y-4">
+      <div class="flex flex-col md:flex-row gap-3">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="searchInput" placeholder="Buscar por nome, plataforma, pessoa emprestada..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1 md:pb-0">
+          <select id="filterCategory" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="all">Todas Categorias</option>
+            <option value="Jogo">🎮 Jogos</option>
+            <option value="Console">🖥️ Consoles</option>
+            <option value="Acessório / Edição Especial">🕹️ Acessórios & Ed. Especiais</option>
+          </select>
+          <select id="filterRarity" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="all">Qualquer Raridade</option>
+            <option value="Comum">Comum</option>
+            <option value="Incomum">Incomum</option>
+            <option value="Raro">Raro</option>
+            <option value="Muito Raro">Muito Raro</option>
+            <option value="Item de Colecionador / Graal">Item de Colecionador / Graal</option>
+          </select>
+          <select id="filterLoan" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="all">Status: Todos</option>
+            <option value="loaned">⚠️ Apenas Emprestados</option>
+            <option value="platinum">🏆 Platinados / 100%</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 overflow-x-auto pb-1" id="platformPills"></div>
+    </div>
+
+    <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+
+    <div id="emptyState" class="hidden text-center py-16 glass rounded-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center mx-auto mb-4 text-slate-400 text-2xl">
+        <i class="fa-solid fa-box-open"></i>
+      </div>
+      <h3 class="text-lg font-bold text-white">Nenhum item encontrado</h3>
+      <p class="text-sm text-slate-400 max-w-md mx-auto mt-1">Adicione seus jogos, consoles ou controles especiais ou ajuste os filtros acima.</p>
+      <button type="button" id="btnEmptyAdd" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition cursor-pointer">+ Cadastrar Primeiro Item</button>
+    </div>
+  </main>
+
+  <!-- View: Painel & Finanças -->
+  <section id="view-stats" class="hidden max-w-7xl mx-auto px-4 pt-6 space-y-6">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="statsCards"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="glass rounded-2xl p-5">
+        <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-tv text-indigo-400"></i> Distribuição por Plataforma</h3>
+        <div id="platformBreakdown" class="space-y-3"></div>
+      </div>
+      <div class="glass rounded-2xl p-5">
+        <h3 class="font-bold text-base text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-handshake text-amber-400"></i> Itens Emprestados no Momento</h3>
+        <div id="loanedList" class="space-y-3"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Cadastro / Edição -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass rounded-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto border border-slate-700 shadow-2xl">
+      <div class="sticky top-0 z-10 bg-slate-900 px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-bold text-lg text-white" id="modalTitle">Novo Item no Acervo</h2>
+        <button type="button" id="btnCloseItemModal" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <form id="itemForm" class="p-5 space-y-4">
+        <input type="hidden" id="itemId" />
+        <div class="grid grid-cols-2 gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+          <label class="cursor-pointer">
+            <input type="radio" name="listType" value="collection" checked class="peer sr-only" />
+            <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-indigo-600 peer-checked:text-white transition"><i class="fa-solid fa-check-circle mr-1"></i> Já Tenho (Coleção)</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="listType" value="wishlist" class="peer sr-only" />
+            <div class="text-center py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 peer-checked:bg-rose-600 peer-checked:text-white transition"><i class="fa-solid fa-heart mr-1"></i> Quero Comprar (Wishlist)</div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Foto do Item (Upload PC ou Câmera no Celular)</label>
+          <div id="dropZone" class="border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-4 text-center cursor-pointer transition bg-slate-900/50 relative overflow-hidden">
+            <input type="file" id="photoInput" accept="image/*" class="hidden" />
+            <div id="photoPreviewContainer" class="hidden relative">
+              <img id="photoPreview" src="" alt="Preview" class="max-h-48 mx-auto rounded-xl object-contain shadow-lg" />
+              <button type="button" id="btnRemovePhoto" class="mt-2 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Remover Foto</button>
+            </div>
+            <div id="photoPlaceholder" class="py-3 space-y-1">
+              <i class="fa-solid fa-camera text-2xl text-indigo-400"></i>
+              <p class="text-xs sm:text-sm font-medium text-slate-200">Clique para escolher arquivo, tirar foto ou arraste a imagem aqui</p>
+              <p class="text-[11px] text-slate-500">Compressão automática para sincronizar rápido</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Categoria do Item *</label>
+            <select id="itemCategory" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="Jogo">🎮 Jogo</option>
+              <option value="Console">🖥️ Console</option>
+              <option value="Acessório / Edição Especial">🕹️ Acessório / Controle / Ed. Especial</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Plataforma / Família *</label>
+            <input type="text" id="itemPlatform" list="platformsList" required placeholder="Ex: PS5, Switch 2, PS4, PS3..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            <datalist id="platformsList">
+              <option value="PS5"><option value="Switch 2"><option value="PS4"><option value="PS3"><option value="Nintendo Switch"><option value="Xbox Series X">
+            </datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nome do Jogo, Console ou Controle *</label>
+            <input type="text" id="itemTitle" required placeholder="Ex: DualSense 30th Anniversary ou Astro Bot" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Nível de Raridade</label>
+            <select id="itemRarity" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="Comum">Comum</option>
+              <option value="Incomum">Incomum</option>
+              <option value="Raro">Raro</option>
+              <option value="Muito Raro">Muito Raro</option>
+              <option value="Item de Colecionador / Graal">Item de Colecionador / Graal</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1" id="priceLabel">Valor Pago (R$)</label>
+            <input type="number" step="0.01" id="itemPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Valor Estimado (R$)</label>
+            <input type="number" step="0.01" id="itemMarketPrice" placeholder="0.00" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Condição / Mídia</label>
+            <select id="itemCondition" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+              <option value="Físico Completo (CIB)">Físico Completo (CIB)</option>
+              <option value="Lacrado (Sealed)">Lacrado (Sealed)</option>
+              <option value="Mídia Digital">Mídia Digital</option>
+              <option value="Sem Caixa (Loose)">Sem Caixa (Loose)</option>
+              <option value="Edição de Colecionador">Edição de Colecionador</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Sua Nota (0 a 10)</label>
+            <input type="number" step="0.5" min="0" max="10" id="itemRating" placeholder="9.5" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div id="gameSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Progresso & Troféus (Dados Gamer)</span>
+            <button type="button" id="btnSearchHLTB" class="text-xs text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer"><i class="fa-solid fa-stopwatch"></i> Consultar HowLongToBeat</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Tempo para Zerar / Jogado (h)</label>
+              <input type="number" step="0.5" id="itemHours" placeholder="Ex: 32" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">% de Troféus / Conquistas</label>
+              <input type="number" min="0" max="100" id="itemTrophies" placeholder="Ex: 85" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div class="flex items-end pb-1">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="itemPlatinum" class="w-4 h-4 rounded accent-indigo-600" />
+                <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-trophy mr-1"></i> Platinado / 1000G</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="controlSpecificSection" class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3 hidden">
+          <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Detalhes de Hardware / Edição</span>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Nº de Série / Modelo</label>
+              <input type="text" id="itemSerial" placeholder="Ex: CFI-2000 B01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Região</label>
+              <select id="itemRegion" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <option value="">Não informada</option>
+                <option value="Nacional (BR)">Nacional (BR)</option>
+                <option value="Americana (NTSC-U)">Americana (NTSC-U)</option>
+                <option value="Europeia (PAL)">Europeia (PAL)</option>
+                <option value="Japonesa (NTSC-J)">Japonesa (NTSC-J)</option>
+                <option value="Outra">Outra</option>
+              </select>
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="flex items-center gap-2 cursor-pointer select-none">
+                <input type="checkbox" id="itemLimited" class="w-4 h-4 rounded accent-purple-600" />
+                <span class="text-sm font-semibold text-purple-300"><i class="fa-solid fa-star mr-1"></i> Edição Limitada</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="itemLoaned" class="w-4 h-4 rounded accent-amber-600" />
+            <span class="text-sm font-semibold text-amber-300"><i class="fa-solid fa-handshake mr-1"></i> Está emprestado no momento</span>
+          </label>
+          <div id="loanDetails" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Emprestado para</label>
+              <input type="text" id="itemLoanedTo" placeholder="Ex: Maria" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Data do empréstimo</label>
+              <input type="date" id="itemLoanDate" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Observações / História do Item</label>
+          <textarea id="itemNotes" rows="3" placeholder="Ex: Comprado em lançamento, edição com bônus exclusivo..." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-800">
+          <button type="button" id="btnDeleteItem" class="hidden px-4 py-2.5 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold border border-rose-600/30 transition cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Excluir</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btnCancelItem" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
+            <button type="submit" id="btnSaveItem" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg transition cursor-pointer"><i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Item</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Nuvem / Backup -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md border border-slate-700 shadow-2xl">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h2 class="font-bold text-lg text-white flex items-center gap-2"><i class="fa-solid fa-cloud text-indigo-400"></i> Backup Local</h2>
+        <button type="button" id="btnCloseCloud" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-5 space-y-3">
+        <p class="text-sm text-slate-300" id="cloudInfo"></p>
+        <div class="space-y-2">
+          <button type="button" id="btnExport" class="w-full px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer"><i class="fa-solid fa-download"></i> Exportar Backup (JSON)</button>
+          <label class="w-full px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-slate-700">
+            <i class="fa-solid fa-upload"></i> Importar Backup (JSON)
+            <input type="file" id="importInput" accept=".json,application/json" class="hidden" />
+          </label>
+          <button type="button" id="btnClearAll" class="w-full px-4 py-3 rounded-xl bg-rose-600/10 hover:bg-rose-600/20 text-rose-400 text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer border border-rose-600/30"><i class="fa-solid fa-eraser"></i> Apagar Tudo</button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Sua coleção está salva online no Supabase. Use o backup JSON apenas para segurança adicional.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação de Exclusão -->
+  <div id="confirmModal" class="fixed inset-0 z-[60] hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-sm border border-slate-700 shadow-2xl p-6 text-center">
+      <div class="w-14 h-14 rounded-2xl bg-rose-600/15 flex items-center justify-center mx-auto mb-4 text-rose-400 text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <h3 class="text-lg font-bold text-white">Excluir item?</h3>
+      <p class="text-sm text-slate-400 mt-1" id="confirmText">Essa ação não pode ser desfeita.</p>
+      <div class="flex gap-2 mt-5">
+        <button type="button" id="btnCancelConfirm" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition cursor-pointer">Cancelar</button>
+        <button type="button" id="btnConfirmDelete" class="flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold transition cursor-pointer">Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-sm text-white shadow-2xl max-w-[90vw] text-center"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===== Supabase Config =====
+      const SUPABASE_URL = 'https://eeznpmtnwhgcmgyfioeq.supabase.co';
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlem5wbXRud2hnY21neWZpb2VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjIwNjEsImV4cCI6MjExMTc5ODA2MX0.TZzlJvME-HQA5CUatlIb5HQQSFL-21UJsAwYyzTPrKc';
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+      // ===== Estado =====
+      let items = [];
+      let activeTab = 'collection';
+      let activePlatform = 'all';
+      let currentPhoto = null;
+      let editingId = null;
+      let pendingDeleteId = null;
+      let isOnline = true;
+
+      // ===== Helpers =====
+      const $ = (id) => document.getElementById(id);
+      const money = (v) => (v == null || isNaN(v) || v === '') ? '—' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v));
+      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+      const RARITY_STYLES = {
+        'Comum': { bg: 'bg-slate-700/60', text: 'text-slate-200', icon: 'fa-circle' },
+        'Incomum': { bg: 'bg-emerald-600/20', text: 'text-emerald-300', icon: 'fa-gem' },
+        'Raro': { bg: 'bg-blue-600/20', text: 'text-blue-300', icon: 'fa-wand-magic-sparkles' },
+        'Muito Raro': { bg: 'bg-purple-600/20', text: 'text-purple-300', icon: 'fa-crown' },
+        'Item de Colecionador / Graal': { bg: 'bg-amber-500/20', text: 'text-amber-300', icon: 'fa-trophy' }
+      };
+      const CATEGORY_ICONS = { 'Jogo': 'fa-gamepad', 'Console': 'fa-tv', 'Acessório / Edição Especial': 'fa-gamepad' };
+
+      function showToast(msg, duration = 2600) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.remove('hidden');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.add('hidden'), duration);
+      }
+
+      function updateSyncStatus(online, msg) {
+        const el = $('syncStatusText');
+        if (online) {
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 sync-indicator"></span> ' + (msg || 'Conectado ao Supabase');
+        } else {
+          el.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> ' + (msg || 'Offline — salvando localmente');
+        }
+      }
+
+      // ===== Supabase CRUD =====
+      async function loadFromSupabase() {
+        try {
+          const { data, error } = await supabase.from('gamevault_items').select('*').order('created_at', { ascending: false });
+          if (error) throw error;
+          items = (data || []).map(row => ({
+            id: row.id,
+            listType: row.list_type,
+            photo: row.photo || '',
+            category: row.category,
+            platform: row.platform,
+            title: row.title,
+            rarity: row.rarity || 'Comum',
+            price: row.price,
+            marketPrice: row.market_price,
+            condition: row.condition || 'Físico Completo (CIB)',
+            rating: row.rating,
+            hours: row.hours,
+            trophies: row.trophies,
+            platinum: row.platinum || false,
+            serial: row.serial || '',
+            region: row.region || '',
+            limitedEdition: row.limited_edition || false,
+            loaned: row.loaned || false,
+            loanedTo: row.loaned_to || '',
+            loanDate: row.loan_date || '',
+            notes: row.notes || '',
+            createdAt: row.created_at
+          }));
+          isOnline = true;
+          updateSyncStatus(true, 'Sincronizado com Supabase');
+          return true;
+        } catch (err) {
+          console.error('Erro ao carregar do Supabase:', err);
+          isOnline = false;
+          updateSyncStatus(false, 'Erro ao conectar — usando dados locais');
+          return false;
+        }
+      }
+
+      async function saveToSupabase(item) {
+        const row = {
+          id: item.id,
+          list_type: item.listType,
+          photo: item.photo,
+          category: item.category,
+          platform: item.platform,
+          title: item.title,
+          rarity: item.rarity,
+          price: item.price,
+          market_price: item.marketPrice,
+          condition: item.condition,
+          rating: item.rating,
+          hours: item.hours,
+          trophies: item.trophies,
+          platinum: item.platinum,
+          serial: item.serial,
+          region: item.region,
+          limited_edition: item.limitedEdition,
+          loaned: item.loaned,
+          loaned_to: item.loanedTo,
+          loan_date: item.loanDate,
+          notes: item.notes,
+          updated_at: new Date().toISOString()
+        };
+
+        try {
+          const { error } = await supabase.from('gamevault_items').upsert(row, { onConflict: 'id' });
+          if (error) throw error;
+          return true;
+        } catch (err) {
+          console.error('Erro ao salvar no Supabase:', err);
+          return false;
+        }
+      }
+
+      async function deleteFromSupabase(id) {
+        try {
+          const { error } = await supabase.from('gamevault_items').delete().eq('id', id);
+          if (error) throw error;
+          return true;
+        } catch (err) {
+          console.error('Erro ao deletar do Supabase:', err);
+          return false;
+        }
+      }
+
+      // ===== Foto =====
+      function compressImage(file, cb) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const max = 900;
+            let w = img.width, h = img.height;
+            if (w > max || h > max) { if (w > h) { h = Math.round(h * max / w); w = max; } else { w = Math.round(w * max / h); h = max; } }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+            cb(canvas.toDataURL('image/jpeg', 0.72));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+      function setPhoto(dataUrl) {
+        currentPhoto = dataUrl || null;
+        $('photoPreview').src = dataUrl || '';
+        $('photoPreviewContainer').classList.toggle('hidden', !dataUrl);
+        $('photoPlaceholder').classList.toggle('hidden', !!dataUrl);
+      }
+
+      // ===== Filtragem =====
+      function currentTabItems() { return items.filter(i => i.listType === activeTab); }
+      function filteredItems() {
+        const q = ($('searchInput').value || '').trim().toLowerCase();
+        const cat = $('filterCategory').value;
+        const rar = $('filterRarity').value;
+        const loan = $('filterLoan').value;
+        return currentTabItems().filter(i => {
+          if (activePlatform !== 'all' && i.platform !== activePlatform) return false;
+          if (cat !== 'all' && i.category !== cat) return false;
+          if (rar !== 'all' && i.rarity !== rar) return false;
+          if (loan === 'loaned' && !i.loaned) return false;
+          if (loan === 'platinum' && !i.platinum) return false;
+          if (q) { const hay = [i.title, i.category, i.platform, i.condition, i.rarity, i.serial, i.loanedTo, i.region, i.notes, i.limitedEdition ? 'edição limitada' : ''].join(' ').toLowerCase(); if (!hay.includes(q)) return false; }
+          return true;
+        });
+      }
+
+      // ===== Renderização =====
+      function renderPlatformPills() {
+        const platforms = {};
+        currentTabItems().forEach(i => { if (i.platform) platforms[i.platform] = (platforms[i.platform] || 0) + 1; });
+        const names = Object.keys(platforms);
+        const pillEl = $('platformPills');
+        let html = '<button type="button" data-p="all" class="pill px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ' + (activePlatform === 'all' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700') + '">Todas (' + currentTabItems().length + ')</button>';
+        names.forEach(n => {
+          html += '<button type="button" data-p="' + esc(n) + '" class="pill px-3 py-1.5 rounded-full text-xs font-semibold transition cursor-pointer ' + (activePlatform === n ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700') + '">' + esc(n) + ' (' + platforms[n] + ')</button>';
+        });
+        pillEl.innerHTML = html;
+        pillEl.querySelectorAll('.pill').forEach(b => b.addEventListener('click', () => { activePlatform = b.getAttribute('data-p'); render(); }));
+      }
+
+      function cardHTML(i) {
+        const r = RARITY_STYLES[i.rarity] || RARITY_STYLES['Comum'];
+        const catIcon = CATEGORY_ICONS[i.category] || 'fa-gamepad';
+        let media;
+        if (i.photo) { media = '<img src="' + i.photo + '" alt="' + esc(i.title) + '" class="w-full h-40 object-cover" />'; }
+        else { media = '<div class="w-full h-40 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center text-slate-600 text-5xl"><i class="fa-solid ' + catIcon + '"></i></div>'; }
+        const badges = [];
+        badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ' + r.bg + ' ' + r.text + '"><i class="fa-solid ' + r.icon + ' mr-1"></i>' + esc(i.rarity) + '</span>');
+        if (i.platinum) badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300"><i class="fa-solid fa-trophy mr-1"></i>Platinado</span>');
+        else if (i.trophies != null && i.trophies !== '') badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/15 text-cyan-300"><i class="fa-solid fa-medal mr-1"></i>' + esc(i.trophies) + '%</span>');
+        if (i.limitedEdition) badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-300"><i class="fa-solid fa-star mr-1"></i>Ed. Limitada</span>');
+        if (i.loaned) badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-600/20 text-amber-300"><i class="fa-solid fa-handshake mr-1"></i>Emprestado' + (i.loanedTo ? ' p/ ' + esc(i.loanedTo) : '') + '</span>');
+
+        const rating = (i.rating != null && i.rating !== '') ? '<span class="text-xs font-bold text-amber-300"><i class="fa-solid fa-star mr-1"></i>' + esc(i.rating) + '</span>' : '';
+        const priceLine = (i.price || i.marketPrice)
+          ? '<div class="mt-1 text-sm"><span class="text-slate-400">Pago</span> <span class="text-white font-semibold">' + money(i.price) + '</span>' + (i.marketPrice ? ' <span class="text-slate-500">·</span> <span class="text-slate-400">Estim.</span> <span class="text-indigo-300 font-semibold">' + money(i.marketPrice) + '</span>' : '') + '</div>'
+          : '';
+
+        return '<div class="glass card-hover rounded-2xl overflow-hidden border border-slate-800 flex flex-col">' +
+          '<div class="relative">' + media +
+          '<button type="button" data-edit="' + i.id + '" class="absolute top-2 right-2 w-8 h-8 rounded-lg bg-slate-900/90 backdrop-blur hover:bg-slate-800 text-slate-200 flex items-center justify-center cursor-pointer border border-slate-700" title="Editar"><i class="fa-solid fa-pen text-xs"></i></button>' +
+          '</div>' +
+          '<div class="p-4 flex flex-col gap-2 flex-1">' +
+          '<div class="flex flex-wrap gap-1">' + badges.join('') + '</div>' +
+          '<h3 class="font-bold text-white leading-snug">' + esc(i.title) + '</h3>' +
+          '<p class="text-xs text-slate-400 flex items-center gap-2"><i class="fa-solid fa-gamepad text-indigo-400"></i>' + esc(i.category) + ' <span class="text-slate-600">·</span> <span class="text-slate-300">' + esc(i.platform || '—') + '</span>' + rating + '</p>' +
+          priceLine +
+          '<div class="mt-auto pt-2 flex items-center gap-2">' +
+          '<button type="button" data-edit="' + i.id + '" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-pen mr-1"></i>Editar</button>' +
+          '<button type="button" data-del="' + i.id + '" class="px-3 py-1.5 rounded-lg bg-rose-600/15 hover:bg-rose-600/25 text-rose-400 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-trash"></i></button>' +
+          '</div>' +
+          '</div></div>';
+      }
+
+      function renderGrid() {
+        const list = filteredItems();
+        $('itemsGrid').innerHTML = list.map(cardHTML).join('');
+        $('emptyState').classList.toggle('hidden', list.length > 0);
+      }
+      function renderCounts() {
+        $('count-collection').textContent = items.filter(i => i.listType === 'collection').length;
+        $('count-wishlist').textContent = items.filter(i => i.listType === 'wishlist').length;
+      }
+      function renderStats() {
+        const coll = items.filter(i => i.listType === 'collection');
+        const wish = items.filter(i => i.listType === 'wishlist');
+        const sum = (arr, k) => arr.reduce((a, b) => a + (Number(b[k]) || 0), 0);
+        const totalPaid = sum(coll, 'price');
+        const totalMarket = sum(coll, 'marketPrice');
+        const wishValue = sum(wish, 'marketPrice') || sum(wish, 'price');
+        const platinados = coll.filter(i => i.platinum).length;
+        const cards = [
+          { label: 'Itens na Coleção', value: coll.length, icon: 'fa-box', color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
+          { label: 'Total Investido', value: money(totalPaid), icon: 'fa-wallet', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+          { label: 'Valor Estimado', value: money(totalMarket), icon: 'fa-chart-line', color: 'text-cyan-400', bg: 'bg-cyan-500/10' },
+          { label: 'Wishlist', value: wish.length + ' itens' + (wishValue ? ' (' + money(wishValue) + ')' : ''), icon: 'fa-heart', color: 'text-rose-400', bg: 'bg-rose-500/10' }
+        ];
+        $('statsCards').innerHTML = cards.map(c => '<div class="glass rounded-2xl p-4 border border-slate-800"><div class="flex items-center gap-3"><div class="w-11 h-11 rounded-xl ' + c.bg + ' flex items-center justify-center ' + c.color + '"><i class="fa-solid ' + c.icon + '"></i></div><div><p class="text-xs text-slate-400">' + c.label + '</p><p class="text-xl font-extrabold text-white leading-tight">' + c.value + '</p></div></div></div>').join('');
+
+        const platMap = {};
+        coll.forEach(i => { if (i.platform) platMap[i.platform] = (platMap[i.platform] || 0) + 1; });
+        const platNames = Object.keys(platMap).sort((a, b) => platMap[b] - platMap[a]);
+        const maxPlat = Math.max(1, ...platNames.map(n => platMap[n]));
+        $('platformBreakdown').innerHTML = platNames.length ? platNames.map(n => '<div><div class="flex justify-between text-xs mb-1"><span class="text-slate-300 font-medium">' + esc(n) + '</span><span class="text-slate-400">' + platMap[n] + ' item' + (platMap[n] > 1 ? 's' : '') + '</span></div><div class="h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-indigo-500 to-purple-500 rounded-full" style="width:' + Math.round(platMap[n] / maxPlat * 100) + '%"></div></div></div>').join('') : '<p class="text-sm text-slate-500">Nenhum item cadastrado ainda.</p>';
+
+        const loaned = coll.filter(i => i.loaned);
+        $('loanedList').innerHTML = loaned.length ? loaned.map(i => '<div class="flex items-center gap-3 bg-slate-900/60 border border-slate-800 rounded-xl p-3"><div class="w-10 h-10 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-400"><i class="fa-solid fa-handshake"></i></div><div class="flex-1 min-w-0"><p class="text-sm font-semibold text-white truncate">' + esc(i.title) + '</p><p class="text-xs text-slate-400">com <span class="text-amber-300">' + esc(i.loanedTo || '?') + '</span>' + (i.loanDate ? ' desde ' + new Date(i.loanDate + 'T00:00:00').toLocaleDateString('pt-BR') : '') + '</p></div></div>').join('') : '<p class="text-sm text-slate-500">Nenhum item emprestado no momento. 🎉</p>';
+      }
+
+      function render() {
+        renderPlatformPills();
+        renderGrid();
+        renderCounts();
+        if (!$('view-stats').classList.contains('hidden')) renderStats();
+      }
+
+      // ===== Tabs =====
+      function switchTab(tab) {
+        activeTab = tab;
+        activePlatform = 'all';
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.getAttribute('data-tab') === tab;
+          b.classList.toggle('border-indigo-500', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-slate-400', !active);
+        });
+        const isStats = tab === 'stats';
+        $('view-items').classList.toggle('hidden', isStats);
+        $('view-stats').classList.toggle('hidden', !isStats);
+        render();
+      }
+
+      // ===== Modal =====
+      function openModal(item) {
+        editingId = item ? item.id : null;
+        currentPhoto = null;
+        $('itemForm').reset();
+        setPhoto(null);
+        $('itemId').value = '';
+        $('itemCategory').value = 'Jogo';
+        $('itemRarity').value = 'Comum';
+        $('itemCondition').value = 'Físico Completo (CIB)';
+        $('itemRegion').value = '';
+        $('itemLoaned').checked = false;
+        $('itemLimited').checked = false;
+        toggleSections();
+        toggleLoan();
+        $('btnDeleteItem').classList.toggle('hidden', !item);
+        $('btnSaveItem').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> ' + (item ? 'Atualizar Item' : 'Salvar Item');
+        $('modalTitle').textContent = item ? 'Editar Item do Acervo' : 'Novo Item no Acervo';
+
+        if (item) {
+          $('itemId').value = item.id;
+          const radio = $('itemForm').querySelector('input[name="listType"][value="' + item.listType + '"]');
+          if (radio) radio.checked = true;
+          $('itemCategory').value = item.category;
+          $('itemPlatform').value = item.platform || '';
+          $('itemTitle').value = item.title || '';
+          $('itemRarity').value = item.rarity || 'Comum';
+          $('itemPrice').value = item.price != null ? item.price : '';
+          $('itemMarketPrice').value = item.marketPrice != null ? item.marketPrice : '';
+          $('itemCondition').value = item.condition || 'Físico Completo (CIB)';
+          $('itemRating').value = item.rating != null ? item.rating : '';
+          $('itemHours').value = item.hours != null ? item.hours : '';
+          $('itemTrophies').value = item.trophies != null ? item.trophies : '';
+          $('itemPlatinum').checked = !!item.platinum;
+          $('itemSerial').value = item.serial || '';
+          $('itemRegion').value = item.region || '';
+          $('itemLimited').checked = !!item.limitedEdition;
+          $('itemLoaned').checked = !!item.loaned;
+          $('itemLoanedTo').value = item.loanedTo || '';
+          $('itemLoanDate').value = item.loanDate || '';
+          $('itemNotes').value = item.notes || '';
+          setPhoto(item.photo || null);
+          toggleSections();
+          toggleLoan();
+          updatePriceLabel();
+        }
+        $('itemModal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => $('itemTitle').focus(), 50);
+      }
+      function closeModal() { $('itemModal').classList.add('hidden'); document.body.style.overflow = ''; editingId = null; pendingDeleteId = null; currentPhoto = null; }
+      function toggleSections() {
+        const cat = $('itemCategory').value;
+        $('gameSpecificSection').classList.toggle('hidden', cat !== 'Jogo');
+        $('controlSpecificSection').classList.toggle('hidden', !(cat === 'Console' || cat === 'Acessório / Edição Especial'));
+      }
+      function toggleLoan() { $('loanDetails').classList.toggle('hidden', !$('itemLoaned').checked); }
+      function updatePriceLabel() { $('priceLabel').textContent = document.querySelector('input[name="listType"]:checked').value === 'wishlist' ? 'Preço Alvo (R$)' : 'Valor Pago (R$)'; }
+      function collectForm() {
+        return {
+          id: editingId || ('it-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
+          listType: document.querySelector('input[name="listType"]:checked').value,
+          photo: currentPhoto || '',
+          category: $('itemCategory').value,
+          platform: $('itemPlatform').value.trim(),
+          title: $('itemTitle').value.trim(),
+          rarity: $('itemRarity').value,
+          price: $('itemPrice').value === '' ? null : Number($('itemPrice').value),
+          marketPrice: $('itemMarketPrice').value === '' ? null : Number($('itemMarketPrice').value),
+          condition: $('itemCondition').value,
+          rating: $('itemRating').value === '' ? null : Number($('itemRating').value),
+          hours: $('itemHours').value === '' ? null : Number($('itemHours').value),
+          trophies: $('itemTrophies').value === '' ? null : Number($('itemTrophies').value),
+          platinum: $('itemPlatinum').checked,
+          serial: $('itemSerial').value.trim(),
+          region: $('itemRegion').value,
+          limitedEdition: $('itemLimited').checked,
+          loaned: $('itemLoaned').checked,
+          loanedTo: $('itemLoanedTo').value.trim(),
+          loanDate: $('itemLoanDate').value,
+          notes: $('itemNotes').value.trim(),
+          createdAt: editingId ? (items.find(x => x.id === editingId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+        };
+      }
+      async function handleSubmit(e) {
+        e.preventDefault();
+        if (!$('itemTitle').value.trim()) { showToast('Informe o nome do item.'); return; }
+        if (!$('itemPlatform').value.trim()) { showToast('Informe a plataforma.'); return; }
+        const data = collectForm();
+        
+        $('btnSaveItem').disabled = true;
+        $('btnSaveItem').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Salvando...';
+        
+        const success = await saveToSupabase(data);
+        
+        $('btnSaveItem').disabled = false;
+        $('btnSaveItem').innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> ' + (editingId ? 'Atualizar Item' : 'Salvar Item');
+        
+        if (success) {
+          if (editingId) { const idx = items.findIndex(x => x.id === editingId); if (idx >= 0) items[idx] = data; else items.push(data); }
+          else { items.push(data); }
+          closeModal();
+          render();
+          showToast(editingId ? 'Item atualizado com sucesso!' : 'Item adicionado ao acervo!');
+        } else {
+          showToast('Erro ao salvar. Tente novamente.');
+        }
+      }
+      function openConfirm(id, label) {
+        pendingDeleteId = id;
+        $('confirmText').textContent = 'Excluir "' + label + '"? Essa ação não pode ser desfeita.';
+        $('confirmModal').classList.remove('hidden');
+      }
+      async function confirmDelete() {
+        if (pendingDeleteId) {
+          $('btnConfirmDelete').disabled = true;
+          $('btnConfirmDelete').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Excluindo...';
+          
+          const success = await deleteFromSupabase(pendingDeleteId);
+          
+          $('btnConfirmDelete').disabled = false;
+          $('btnConfirmDelete').innerHTML = 'Excluir';
+          
+          if (success) {
+            items = items.filter(x => x.id !== pendingDeleteId);
+            render();
+            showToast('Item excluído.');
+          } else {
+            showToast('Erro ao excluir. Tente novamente.');
+          }
+        }
+        $('confirmModal').classList.add('hidden');
+        pendingDeleteId = null;
+        if (!$('itemModal').classList.contains('hidden')) closeModal();
+      }
+
+      // ===== Nuvem / Backup =====
+      function openCloud() {
+        $('cloudInfo').textContent = 'Coleção com ' + items.length + ' item' + (items.length === 1 ? '' : 's') + ' salva online no Supabase.';
+        $('cloudModal').classList.remove('hidden');
+      }
+      function closeCloud() { $('cloudModal').classList.add('hidden'); }
+      function exportBackup() {
+        const blob = new Blob([JSON.stringify({ app: 'GameVault', version: '2.1', exportedAt: new Date().toISOString(), items: items }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'gamevault-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click(); URL.revokeObjectURL(a.href);
+        showToast('Backup exportado!');
+      }
+      async function importBackup(file) {
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            const list = Array.isArray(data) ? data : data.items;
+            if (!Array.isArray(list)) throw new Error('formato');
+            const cleaned = list.filter(i => i && i.title).map(i => ({ ...i, id: i.id || ('it-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)) }));
+            
+            showToast('Importando ' + cleaned.length + ' item(ns)...');
+            for (const item of cleaned) {
+              await saveToSupabase(item);
+            }
+            await loadFromSupabase();
+            render();
+            showToast('Backup importado com sucesso!');
+          } catch (err) { showToast('Arquivo inválido. Envie um backup .json do GameVault.'); }
+        };
+        reader.readAsText(file);
+      }
+      async function clearAll() {
+        if (!items.length) { showToast('A coleção já está vazia.'); return; }
+        if (confirm('Apagar TODOS os ' + items.length + ' itens? Essa ação não pode ser desfeita.')) {
+          showToast('Excluindo todos os itens...');
+          for (const item of items) {
+            await deleteFromSupabase(item.id);
+          }
+          items = [];
+          render();
+          showToast('Coleção apagada.');
+        }
+      }
+
+      // ===== Event Listeners =====
+      function bind() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.getAttribute('data-tab'))));
+        $('btnOpenNewItem').addEventListener('click', () => openModal(null));
+        $('btnEmptyAdd').addEventListener('click', () => openModal(null));
+        $('btnCloseItemModal').addEventListener('click', closeModal);
+        $('btnCancelItem').addEventListener('click', closeModal);
+        $('itemForm').addEventListener('submit', handleSubmit);
+        $('btnDeleteItem').addEventListener('click', () => { const it = items.find(x => x.id === editingId); if (it) openConfirm(it.id, it.title); });
+        $('btnCancelConfirm').addEventListener('click', () => { $('confirmModal').classList.add('hidden'); pendingDeleteId = null; });
+        $('btnConfirmDelete').addEventListener('click', confirmDelete);
+        $('itemsGrid').addEventListener('click', (e) => {
+          const edit = e.target.closest('[data-edit]');
+          const del = e.target.closest('[data-del]');
+          if (edit) { const it = items.find(x => x.id === edit.getAttribute('data-edit')); if (it) openModal(it); }
+          if (del) { const it = items.find(x => x.id === del.getAttribute('data-del')); if (it) openConfirm(it.id, it.title); }
+        });
+        const deb = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+        $('searchInput').addEventListener('input', deb(() => renderGrid(), 200));
+        $('filterCategory').addEventListener('change', () => { renderGrid(); });
+        $('filterRarity').addEventListener('change', () => { renderGrid(); });
+        $('filterLoan').addEventListener('change', () => { renderGrid(); });
+        $('itemCategory').addEventListener('change', toggleSections);
+        $('itemLoaned').addEventListener('change', toggleLoan);
+        document.querySelectorAll('input[name="listType"]').forEach(r => r.addEventListener('change', updatePriceLabel));
+        $('btnSearchHLTB').addEventListener('click', () => { const q = encodeURIComponent($('itemTitle').value.trim()); window.open('https://howlongtobeat.com/search?q=' + q, '_blank'); });
+        $('dropZone').addEventListener('click', (e) => { if (e.target.id !== 'btnRemovePhoto') $('photoInput').click(); });
+        $('photoInput').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) compressImage(f, setPhoto); e.target.value = ''; });
+        $('btnRemovePhoto').addEventListener('click', (e) => { e.stopPropagation(); setPhoto(null); });
+        ['dragover', 'dragleave', 'drop'].forEach(ev => $('dropZone').addEventListener(ev, (e) => {
+          e.preventDefault();
+          if (ev === 'dragover') $('dropZone').classList.add('border-indigo-400');
+          else $('dropZone').classList.remove('border-indigo-400');
+          if (ev === 'drop') { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) compressImage(f, setPhoto); }
+        }));
+        $('btnOpenCloud').addEventListener('click', openCloud);
+        $('btnCloseCloud').addEventListener('click', closeCloud);
+        $('btnExport').addEventListener('click', exportBackup);
+        $('importInput').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) importBackup(f); e.target.value = ''; });
+        $('btnClearAll').addEventListener('click', clearAll);
+        $('btnRefresh').addEventListener('click', async () => {
+          $('btnRefresh').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+          await loadFromSupabase();
+          render();
+          $('btnRefresh').innerHTML = '<i class="fa-solid fa-rotate"></i>';
+          showToast('Sincronizado com sucesso!');
+        });
+      }
+
+      // ===== Init =====
+      async function init() {
+        bind();
+        updatePriceLabel();
+        updateSyncStatus(true, 'Carregando do Supabase...');
+        await loadFromSupabase();
+        switchTab('collection');
+      }
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
