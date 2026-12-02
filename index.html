@@ -490,7 +490,14 @@
       // ===== Supabase Config =====
       const SUPABASE_URL = 'https://eeznpmtnwhgcmgyfioeq.supabase.co';
       const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVlem5wbXRud2hnY21neWZpb2VxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjIwNjEsImV4cCI6MjExMTc5ODA2MX0.TZzlJvME-HQA5CUatlIb5HQQSFL-21UJsAwYyzTPrKc';
-      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
 
       // ===== Estado =====
       let items = [];
